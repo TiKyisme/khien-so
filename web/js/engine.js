@@ -303,11 +303,23 @@
     var textTokens = tokenizeForML(stripSpans(norm, urls.map(function (u) { return [u.start, u.end]; }))).length;
     var h = cfg.hybrid;
     var useMl = ml.p !== null && textTokens >= h.min_tokens_for_ml;
-    var final = useMl ? (h.rule_weight * dangerRisk + h.ml_weight * ml.p) * safeFactor : ruleRisk;
+    // kết hợp (v1.1): max(luật + học máy ; học máy một mình × hệ số) × hệ số an toàn
+    var mlAlone = h.ml_alone_weight || 0;
+    var combined = useMl ? h.rule_weight * dangerRisk + h.ml_weight * ml.p : 0;
+    var alone = useMl ? mlAlone * ml.p : 0;
+    var final = useMl ? Math.max(combined, alone) * safeFactor : ruleRisk;
     var score = Math.max(0, Math.min(100, round(final * 100)));
 
     var th = cfg.thresholds;
     var level = score >= th.danger ? 'danger' : (score >= th.suspicious ? 'suspicious' : 'safe');
+    if (useMl && mlAlone && alone > combined && level !== 'safe') {
+      reasons.push({
+        id: 'ML', kind: 'ml', cat: 'general', label: 'Văn phong giống tin lừa đảo (học máy)',
+        explain: 'Mô hình học máy Naive Bayes ước tính khoảng ' + round(ml.p * 100) + '% khả năng đây là tin ' +
+          'lừa đảo dựa trên cách dùng từ, dù chưa khớp luật cụ thể nào. Hãy kiểm tra kỹ trước khi làm theo.',
+        weight: alone, matches: []
+      });
+    }
 
     var catScore = {};
     reasons.forEach(function (r) { catScore[r.cat] = (catScore[r.cat] || 0) + r.weight; });
