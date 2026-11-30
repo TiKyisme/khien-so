@@ -1,0 +1,608 @@
+{
+  "_ghi_chu": "BỘ LUẬT NHẬN DIỆN LỪA ĐẢO. Mẫu câu viết bằng chữ thường, KHÔNG dấu (vd: 'trung thuong'). Dấu cách = 1 hoặc nhiều khoảng trắng/dấu chấm/gạch. Trường 'pa' = mẫu viết CÓ dấu (khớp với văn bản gốc). w = trọng số 0..1 (càng cao càng nguy hiểm). neg = true nghĩa là bỏ qua nếu phía trước có từ phủ định (không, đừng...). Sửa xong chạy: python scripts/evaluate.py để xem độ chính xác thay đổi thế nào.",
+  "version": "1.0.0",
+  "updated": "2026-11-30",
+  "thresholds": { "suspicious": 35, "danger": 60 },
+  "hybrid": { "rule_weight": 0.7, "ml_weight": 0.3, "min_tokens_for_ml": 4 },
+  "levels": {
+    "safe": { "label": "An toàn", "short": "Chưa phát hiện dấu hiệu lừa đảo" },
+    "suspicious": { "label": "Đáng ngờ", "short": "Có dấu hiệu bất thường – hãy kiểm chứng trước khi làm theo" },
+    "danger": { "label": "Nguy cơ lừa đảo cao", "short": "Rất giống thủ đoạn lừa đảo – KHÔNG làm theo" }
+  },
+  "categories": {
+    "prize": {
+      "name": "Giả mạo trúng thưởng, tặng quà",
+      "desc": "Báo bạn trúng thưởng/được tặng quà giá trị lớn rồi yêu cầu bấm link, nhập OTP hoặc nộp phí nhận thưởng.",
+      "signs": ["Bạn không hề tham gia chương trình nào", "Phải nộp phí/thuế trước khi nhận quà", "Đường link lạ, tên miền .xyz, .top, .vip..."],
+      "advice": ["Không bấm link, không nộp bất kỳ khoản phí nào để 'nhận thưởng'", "Tự tra cứu chương trình trên trang/ứng dụng chính thức của nhãn hàng"]
+    },
+    "otp": {
+      "name": "Đánh cắp mã OTP, mật khẩu, thông tin thẻ",
+      "desc": "Xin mã OTP, mật khẩu, số thẻ, ảnh CCCD... để chiếm đoạt tài khoản ngân hàng, mạng xã hội, game.",
+      "signs": ["Nhờ 'đọc giúp mã vừa gửi về máy'", "Yêu cầu đăng nhập qua link để xác minh", "Xin ảnh 2 mặt CCCD, số thẻ, mã CVV"],
+      "advice": ["Mã OTP là chìa khóa tài khoản – không đưa cho BẤT KỲ AI, kể cả người xưng là nhân viên ngân hàng", "Nếu lỡ cung cấp: đổi mật khẩu ngay, gọi tổng đài ngân hàng để khóa tài khoản"]
+    },
+    "job": {
+      "name": "Việc nhẹ lương cao, cộng tác viên online",
+      "desc": "Tuyển CTV like video, chốt đơn, làm nhiệm vụ... ban đầu trả tiền thật để tạo lòng tin, sau đó yêu cầu nạp tiền ngày càng lớn rồi chiếm đoạt.",
+      "signs": ["Thu nhập cao bất thường chỉ với điện thoại", "Phải nạp tiền để làm nhiệm vụ/nhận hoa hồng", "Chuyển sang Telegram, nhóm kín"],
+      "advice": ["Không có công việc thật nào bắt bạn nạp tiền trước", "Học sinh nên hỏi ý kiến bố mẹ, thầy cô trước khi nhận việc online"]
+    },
+    "authority": {
+      "name": "Giả danh công an, cơ quan nhà nước",
+      "desc": "Gọi điện xưng công an, viện kiểm sát, cơ quan thuế... đe dọa bạn liên quan vụ án, yêu cầu chuyển tiền 'xác minh' hoặc cài ứng dụng giả.",
+      "signs": ["Đe dọa liên quan đường dây rửa tiền, ma túy", "Yêu cầu chuyển tiền vào 'tài khoản an toàn'", "Làm việc qua điện thoại, yêu cầu giữ bí mật"],
+      "advice": ["Cơ quan công an KHÔNG làm việc qua điện thoại và KHÔNG yêu cầu chuyển tiền", "Cúp máy, báo bố mẹ hoặc gọi 113 / đến công an phường gần nhất"]
+    },
+    "bank": {
+      "name": "Giả danh ngân hàng, ví điện tử",
+      "desc": "Báo tài khoản bị khóa, cần cập nhật sinh trắc học, nâng hạn mức, đổi điểm thưởng... kèm link giả để lấy thông tin đăng nhập.",
+      "signs": ["Tin nhắn kèm link để 'cập nhật' hoặc 'mở khóa' tài khoản", "Tên miền gần giống tên ngân hàng", "Hối thúc trong vài giờ"],
+      "advice": ["Ngân hàng không gửi link yêu cầu đăng nhập/cập nhật thông tin", "Chỉ thao tác trên ứng dụng chính thức tải từ CH Play/App Store"]
+    },
+    "family": {
+      "name": "Giả danh người thân, thầy cô gặp chuyện gấp",
+      "desc": "Báo người thân bị tai nạn, cấp cứu, hoặc giả danh giáo viên/nhà trường yêu cầu chuyển tiền gấp vào tài khoản cá nhân.",
+      "signs": ["Tin xấu bất ngờ + yêu cầu chuyển tiền ngay", "Số điện thoại/nick lạ xưng là người quen", "Không cho thời gian gọi lại xác minh"],
+      "advice": ["Bình tĩnh, gọi trực tiếp cho người thân/thầy cô qua số quen thuộc để xác minh", "Không chuyển tiền khi chưa xác minh được"]
+    },
+    "invest": {
+      "name": "Đầu tư, tiền ảo, lợi nhuận cao",
+      "desc": "Mời đầu tư tiền ảo, sàn ngoại hối, nhóm kéo chứng khoán với cam kết lợi nhuận cao, không rủi ro.",
+      "signs": ["Lãi vài % mỗi ngày", "Cam kết không lỗ, x2 tài khoản", "Nhóm kín, 'chuyên gia' hướng dẫn"],
+      "advice": ["Lợi nhuận cao bất thường + cam kết không rủi ro = dấu hiệu lừa đảo", "Học sinh không tham gia đầu tư qua mạng xã hội"]
+    },
+    "loan": {
+      "name": "Vay tiền online, tín dụng đen",
+      "desc": "Quảng cáo vay nhanh chỉ cần CCCD, giải ngân ngay, sau đó đòi phí hồ sơ/bảo hiểm hoặc đòi nợ khủng bố.",
+      "signs": ["Không cần thế chấp, chỉ cần CCCD", "Phải đóng phí trước khi giải ngân", "Lãi suất không rõ ràng"],
+      "advice": ["Không vay qua app/link lạ, không gửi ảnh CCCD", "Cần tiền gấp hãy nói chuyện với gia đình"]
+    },
+    "shopping": {
+      "name": "Mua bán, giao hàng, hoàn tiền giả",
+      "desc": "Giả shipper/sàn TMĐT báo đơn hàng lỗi, cần cập nhật địa chỉ, hoàn tiền; hoặc bán hàng giá rẻ bắt chuyển cọc trước.",
+      "signs": ["Bạn không đặt đơn nào nhưng được báo đơn lỗi", "Đòi phí lưu kho, phí giao lại qua link", "Chuyển cọc trước rồi mới giao"],
+      "advice": ["Kiểm tra đơn hàng trực tiếp trong ứng dụng Shopee/Lazada/TikTok Shop", "Ưu tiên thanh toán khi nhận hàng (COD) với người bán lạ"]
+    },
+    "game": {
+      "name": "Quà game, nạp thẻ, kim cương miễn phí",
+      "desc": "Hứa tặng kim cương, quân huy, skin, acc VIP miễn phí; yêu cầu đăng nhập tài khoản game/Facebook qua link để chiếm tài khoản.",
+      "signs": ["Tặng vật phẩm game miễn phí số lượng lớn", "Bắt đăng nhập tài khoản qua link lạ", "Nạp thẻ được x2, x3"],
+      "advice": ["Chỉ nạp và nhận quà trong game hoặc trang chính thức của nhà phát hành", "Không đăng nhập tài khoản ở trang lạ"]
+    },
+    "account": {
+      "name": "Mượn tiền, tài khoản mạng xã hội bị chiếm",
+      "desc": "Nick Facebook/Zalo của bạn bè bị hack rồi nhắn mượn tiền, nhờ chuyển khoản, nhờ bình chọn; hoặc báo tài khoản/trang vi phạm sắp bị khóa.",
+      "signs": ["Bạn bè nhắn mượn tiền gấp, hứa trả ngay", "Nhờ vote/bình chọn qua link", "Báo fanpage/tài khoản vi phạm, cần kháng nghị"],
+      "advice": ["Gọi điện/gọi video cho bạn để xác minh trước khi chuyển tiền", "Facebook/TikTok không nhắn tin cá nhân đòi khóa tài khoản"]
+    },
+    "scholarship": {
+      "name": "Học bổng, du học, tuyển sinh giả",
+      "desc": "Thông báo trúng tuyển/học bổng toàn phần nhưng yêu cầu nộp phí giữ chỗ, phí hồ sơ vào tài khoản cá nhân.",
+      "signs": ["Học bổng 'bao đậu', 'toàn phần' dễ dàng", "Phí giữ chỗ chuyển vào tài khoản cá nhân", "Hối thúc nộp tiền trong thời gian ngắn"],
+      "advice": ["Kiểm tra thông tin trên website chính thức của trường/Bộ GD&ĐT", "Hỏi giáo viên chủ nhiệm, phòng tuyển sinh trước khi nộp tiền"]
+    },
+    "general": {
+      "name": "Dấu hiệu lừa đảo chung",
+      "desc": "Tin nhắn có các dấu hiệu thường gặp: hối thúc, yêu cầu chuyển tiền, đe dọa, giữ bí mật, đường link lạ.",
+      "signs": ["Hối thúc, tạo áp lực thời gian", "Yêu cầu chuyển tiền/thông tin cá nhân", "Yêu cầu giữ bí mật với người thân"],
+      "advice": ["Dừng lại, không làm theo ngay", "Hỏi ý kiến người lớn đáng tin cậy"]
+    }
+  },
+  "common_advice": [
+    "Không bấm link lạ, không cung cấp OTP/mật khẩu/ảnh CCCD",
+    "Hỏi ý kiến bố mẹ, thầy cô trước khi chuyển tiền hoặc làm theo yêu cầu",
+    "Báo cáo lừa đảo tại canhbao.khonggianmang.gov.vn; bị đe dọa hãy gọi 113"
+  ],
+  "rules": [
+    {
+      "id": "PRIZE_WIN", "cat": "prize", "w": 0.42,
+      "label": "Báo trúng thưởng bất ngờ",
+      "explain": "Tin nhắn báo bạn trúng thưởng/may mắn được chọn – mồi nhử phổ biến nhất của kẻ lừa đảo.",
+      "p": [
+        "trung thuong",
+        "trung giai (thuong|dac biet|nhat|nhi|ba|doc dac)",
+        "trung (01 |1 |mot )?(chiec |phan |bo )?(xe may|xe sh|o to|iphone|ipad|dien thoai|laptop|tien mat|qua)",
+        "(khach hang|thue bao|so dien thoai|tai khoan|nguoi|ban) may man",
+        "vong quay (may man|trung thuong)",
+        "duoc chon (ngau nhien )?(de )?(nhan|trung)",
+        "chuc mung (ban |quy khach |anh |chi |em |thue bao )?(da )?(duoc |may man )?(trung|tro thanh)"
+      ]
+    },
+    {
+      "id": "PRIZE_GIFT", "cat": "prize", "w": 0.3,
+      "label": "Hứa tặng quà giá trị lớn",
+      "explain": "Hứa tặng quà/phần thưởng có giá trị để dụ bạn làm theo yêu cầu.",
+      "p": [
+        "qua tri an",
+        "qua tang (dac biet|mien phi|tri gia)",
+        "nhan qua (mien phi|ngay|tri an|tang)",
+        "phan qua (tri gia|hap dan|dac biet)",
+        "(tri gia|gia tri) (len den |toi )?\\d[\\d.,]*\\s*(d|dong|vnd|k|tr|trieu|nghin|usd)?",
+        "ma (du thuong|nhan thuong|trung thuong|nhan qua)",
+        "nhan (phan )?thuong (ngay|tai|qua)",
+        "(lam )?thu tuc nhan (thuong|qua|giai)"
+      ]
+    },
+    {
+      "id": "PRIZE_FEE", "cat": "prize", "w": 0.45,
+      "label": "Đòi phí/thuế để nhận thưởng",
+      "explain": "Chương trình khuyến mãi thật không bắt người trúng thưởng chuyển tiền phí, thuế trước.",
+      "p": [
+        "(phi|le phi|thue|tien) (nhan thuong|nhan qua|van chuyen qua|thu tuc nhan|thue thu nhap ca nhan)",
+        "(dong|nop|chuyen) (truoc )?(phi|le phi|thue|tien thue) (de )?(nhan|lam thu tuc|van chuyen)",
+        "thue thu nhap (ca nhan )?(truoc|de nhan)"
+      ]
+    },
+    {
+      "id": "OTP_ASK", "cat": "otp", "w": 0.65, "neg": true,
+      "label": "Xin mã OTP / mã xác nhận",
+      "explain": "Không ai có quyền xin mã OTP của bạn. Đưa OTP = trao chìa khóa tài khoản cho kẻ gian.",
+      "p": [
+        "(cung cap|gui|doc|nhap|dien|chia se|cho|bao|nhan lai|xac nhan) (lai |giup |ngay |cho )?((em|minh|toi|anh|chi|ben|nhan vien|to|tui|shop|ban|chau|co|chu) )?(cai |cai ma |ma )?(otp|ma xac nhan|ma xac thuc|ma kich hoat|ma bao mat)",
+        "(doc|gui|cho|chup) (lai |giup )?(em|minh|anh|chi|to|tui|shop|chau|co|chu) (cai |dong |day )?(ma|so|tin nhan)( otp)? (vua|moi) (gui|nhan|ve|den)"
+      ]
+    },
+    {
+      "id": "PASSWORD", "cat": "otp", "w": 0.6, "neg": true,
+      "label": "Xin mật khẩu / bắt đăng nhập qua link",
+      "explain": "Yêu cầu cung cấp mật khẩu hoặc đăng nhập tài khoản qua link để 'xác minh' là cách đánh cắp tài khoản.",
+      "p": [
+        "(cung cap|gui|cho|nhap|doc|chia se|bao) (lai |giup )?(mat khau|password|ma pin)",
+        "(dang nhap|login) (tai khoan |facebook |zalo |ngan hang |game |gmail )?(de |vao link de |tai link de |qua link de )?(xac minh|xac nhan|nhan|binh chon|vote|khang nghi|mo khoa)"
+      ]
+    },
+    {
+      "id": "CARD_INFO", "cat": "otp", "w": 0.55, "neg": true,
+      "label": "Xin thông tin thẻ ngân hàng",
+      "explain": "Số thẻ, mã CVV, ngày hết hạn đủ để kẻ gian thanh toán bằng thẻ của bạn.",
+      "p": [
+        "(so the|ma cvv|cvv|cvc)",
+        "ngay het han (cua )?the"
+      ]
+    },
+    {
+      "id": "ID_PHOTO", "cat": "otp", "w": 0.35, "neg": true,
+      "label": "Xin ảnh CCCD / giấy tờ tùy thân",
+      "explain": "Ảnh CCCD có thể bị dùng để mở tài khoản, vay tiền đứng tên bạn.",
+      "p": [
+        "(chup|gui|cung cap) (anh |hinh )?(2 mat |hai mat )?(cccd|can cuoc|cmnd|chung minh nhan dan)",
+        "(2|hai) mat (cccd|can cuoc|cmnd)"
+      ]
+    },
+    {
+      "id": "JOB_EASY", "cat": "job", "w": 0.45,
+      "label": "Mời việc nhẹ lương cao / CTV online",
+      "explain": "Công việc 'chỉ cần điện thoại, like video là có tiền' là kịch bản lừa nạp tiền làm nhiệm vụ.",
+      "p": [
+        "viec nhe (luong|thu nhap) cao",
+        "(tuyen|can|tim) (gap )?(\\d+ )?(ctv|cong tac vien)",
+        "lam viec (tai nha|online|onl|qua dien thoai)",
+        "chi can (co )?(dien thoai|smartphone|like|tha tim|follow|xem video|danh gia|comment|binh luan)",
+        "(like|tha tim|follow|xem|danh gia|binh luan) (video |clip |tiktok |youtube |san pham |bai viet )?(de )?(nhan|kiem|duoc tra|huong) (tien|hoa hong|luong|\\d)",
+        "(lam|nhan) nhiem vu (online|kiem tien|nhan hoa hong|de nhan|tren app|tren telegram|tren ung dung|don gian)",
+        "hoa hong (len den |toi |tu |cao |hap dan )?(\\d+|cao|hap dan|moi ngay|ngay)",
+        "chot don (ao|online)"
+      ]
+    },
+    {
+      "id": "JOB_PAY", "cat": "job", "w": 0.3,
+      "label": "Hứa thu nhập theo ngày/giờ",
+      "explain": "Hứa trả vài trăm nghìn mỗi ngày cho việc đơn giản là dấu hiệu bất thường.",
+      "p": [
+        "(\\d{1,3}([.,]\\d{3})+|\\d+)\\s*(k|tr|trieu|nghin|ngan|d|dong)?(\\s*(-|den|toi)\\s*(\\d{1,3}([.,]\\d{3})+|\\d+)\\s*(k|tr|trieu|nghin|ngan|d|dong)?)?\\s*(\\/|mot |moi |1 )\\s*(ngay|gio|buoi|nhiem vu|don)"
+      ]
+    },
+    {
+      "id": "JOB_DEPOSIT", "cat": "job", "w": 0.5,
+      "label": "Bắt nạp tiền để làm nhiệm vụ / nhận hoa hồng",
+      "explain": "Không có công việc thật nào bắt người làm phải nạp tiền trước. Đây là chiêu lừa 'nhiệm vụ'.",
+      "p": [
+        "nap (tien |them |truoc )?(de |vao de )?(lam|nhan|mo khoa|kich hoat|hoan thanh) (nhiem vu|don|tai khoan|hoa hong)",
+        "(nap|chuyen) (tien )?(de )?(nhan|lam|mua) (don|nhiem vu)",
+        "hoan (lai )?(tien|von) (va |kem |cung )?(hoa hong|tien hoa hong)",
+        "(nhiem vu|don) (tiep theo|combo|dac biet|lien hoan)"
+      ]
+    },
+    {
+      "id": "AUTH_ID", "cat": "authority", "w": 0.15,
+      "label": "Xưng danh cơ quan chức năng",
+      "explain": "Tin nhắn/cuộc gọi xưng là công an, tòa án, cơ quan thuế... cần đặc biệt cảnh giác.",
+      "p": [
+        "(cong an|canh sat|vien kiem sat|toa an|bo cong an|co quan dieu tra|cuc thue|chi cuc thue|an ninh mang|dieu tra vien)"
+      ]
+    },
+    {
+      "id": "AUTH_THREAT", "cat": "authority", "w": 0.5,
+      "label": "Đe dọa liên quan vụ án / yêu cầu 'tài khoản an toàn'",
+      "explain": "Cơ quan công an không làm việc qua điện thoại, không yêu cầu chuyển tiền vào 'tài khoản an toàn'.",
+      "p": [
+        "(lien quan|dinh liu|dinh dang) (den |toi |vao )?(mot )?(vu an|duong day|rua tien|ma tuy|buon lau|lua dao|danh bac|tin dung den)",
+        "(lenh bat|lenh tam giam|truy na|bi khoi to|khoi to vu an|giay trieu tap)",
+        "(phong toa|dong bang|tam giu) (tai khoan|so tien|tien)",
+        "tai khoan (an toan|tam giu|chuyen dung|cua co quan)",
+        "(chuyen|gui|nop) (toan bo |het )?(tien|so tien|so du) (vao|sang|den) (tai khoan )?(an toan|tam giu|cua co quan|cua cong an|de kiem tra|de xac minh)",
+        "(phoi hop|ho tro) (dieu tra|xac minh|lam ro)"
+      ]
+    },
+    {
+      "id": "INSTALL_APP", "cat": "authority", "w": 0.45,
+      "label": "Yêu cầu cài ứng dụng qua link",
+      "explain": "Ứng dụng tải qua link lạ (file .apk) có thể chiếm quyền điều khiển điện thoại, đánh cắp tiền.",
+      "p": [
+        "(tai|cai|cai dat|cap nhat) (ung dung|app|phan mem)( [a-z0-9]+){0,4} (theo|qua|tu|tai|bang|o) (duong )?(link|duong dan)",
+        "(tai|gui|cai) file( [a-z0-9]+){0,2} apk",
+        "\\.apk",
+        "(ho tro|huong dan) (cai dat|tich hop|kich hoat)( [a-z0-9]+){0,3} (vneid|dinh danh|dich vu cong)",
+        "dinh danh (dien tu )?muc (2|hai)"
+      ]
+    },
+    {
+      "id": "BANK_LOCK", "cat": "bank", "w": 0.45,
+      "label": "Báo tài khoản/thẻ sắp bị khóa",
+      "explain": "Hù dọa tài khoản bị khóa để bạn hoảng sợ, làm theo hướng dẫn trong tin nhắn.",
+      "p": [
+        "(tai khoan|tk|the|vi) (ngan hang |cua ban |cua quy khach |quy khach |cua em |cua anh |cua chi )?(da |se |dang |co the )?(bi|se bi) (khoa|tam khoa|dong bang|vo hieu hoa|han che|dinh chi|tam ngung|ngung hoat dong)",
+        "(khoa|dong bang|vo hieu hoa) (vinh vien )?(tai khoan|the)"
+      ]
+    },
+    {
+      "id": "BANK_UPDATE", "cat": "bank", "w": 0.35,
+      "label": "Yêu cầu cập nhật / xác minh thông tin",
+      "explain": "Kẻ gian thường yêu cầu 'cập nhật sinh trắc học', 'xác minh tài khoản' qua link để lấy thông tin.",
+      "p": [
+        "(cap nhat|xac minh|xac thuc|bo sung|chuan hoa|dong bo) (lai )?(thong tin|sinh trac hoc|tai khoan|ho so|cccd|can cuoc|du lieu|giay to)",
+        "(nang cap|nang hang|chuyen doi) (tai khoan|the|sim|han muc)",
+        "(tang|nang) han muc (the|tin dung)"
+      ]
+    },
+    {
+      "id": "BANK_POINTS", "cat": "bank", "w": 0.4,
+      "label": "Đổi điểm thưởng sắp hết hạn",
+      "explain": "Chiêu 'điểm thưởng sắp hết hạn, đổi ngay' dẫn tới trang web giả mạo ngân hàng.",
+      "p": [
+        "(doi|quy doi|nhan) diem (thuong|tich luy|thanh vien|reward)",
+        "diem (thuong|tich luy) (sap |se )?(het han|bi huy)"
+      ]
+    },
+    {
+      "id": "TRANSFER_ERROR", "cat": "bank", "w": 0.45,
+      "label": "Báo 'chuyển nhầm tiền'",
+      "explain": "Chiêu chuyển nhầm rồi đòi trả lại (hoặc giả danh công ty tài chính đòi nợ) – hãy liên hệ ngân hàng, không tự chuyển trả.",
+      "p": [
+        "(chuyen|ck|chuyen khoan|gui|nap) nham",
+        "(nham|lon) (tai khoan|stk|so tai khoan)",
+        "(tra lai|hoan tra|hoan lai|chuyen lai) (giup |cho )?(minh |em |toi |anh |chi )?(so )?tien (nham|bi nham)"
+      ]
+    },
+    {
+      "id": "FAMILY_EMERGENCY", "cat": "family", "w": 0.5,
+      "label": "Báo người thân gặp nạn, cần tiền gấp",
+      "explain": "Tin xấu bất ngờ kèm yêu cầu chuyển tiền ngay là kịch bản lừa đảo nhắm vào phụ huynh, học sinh.",
+      "p": [
+        "(con|chau|em|be|ban|nguoi nha|bo|me) (cua )?(anh |chi |ban |co |chu |bac |phu huynh |gia dinh |em )?(dang |bi |da bi |vua bi )(tai nan|cap cuu|nhap vien|nguy kich|chan thuong|hon me|ngat xiu|bat giu|tam giu)",
+        "(dang |can )(cap cuu|mo gap|phau thuat gap|mo cap cuu)",
+        "(chuyen|gui|nop|ung) (gap |ngay |truoc )?(tien )?(vien phi|phi mo|phi phau thuat|phi cap cuu|tien mo)"
+      ]
+    },
+    {
+      "id": "SCHOOL_FEE", "cat": "family", "w": 0.5, "neg": true,
+      "label": "Yêu cầu nộp tiền vào tài khoản cá nhân",
+      "explain": "Nhà trường thu tiền qua kênh chính thức; yêu cầu chuyển vào tài khoản cá nhân lạ cần xác minh với giáo viên.",
+      "p": [
+        "(nop|dong|chuyen) (tien |gap )?(hoc phi|tien hoc|phi hoc|le phi|tien quy|tien hoc them|tien ban tru)( [a-z0-9]+){0,3} (vao|qua|toi|cho) (so )?(tai khoan|tk|stk) ca nhan",
+        "(tai khoan|stk) ca nhan (cua )?(thay|co|giao vien|gvcn|ke toan)"
+      ]
+    },
+    {
+      "id": "IMPERSONATE", "cat": "family", "w": 0.35,
+      "label": "Người quen dùng số/nick mới",
+      "explain": "Kẻ gian thường mạo danh người quen bằng số điện thoại hoặc nick mới, nói nick cũ bị hack.",
+      "p": [
+        "(day la|dung|xai|lien lac qua) (so|nick|zalo|facebook|sdt|tai khoan) moi",
+        "doi (so dien thoai|so|sdt|nick|zalo) moi",
+        "nick (cu|kia|chinh) (bi|da bi) (hack|mat|khoa)"
+      ]
+    },
+    {
+      "id": "INVEST", "cat": "invest", "w": 0.45,
+      "label": "Mời đầu tư lợi nhuận cao",
+      "explain": "Cam kết lợi nhuận cao, không rủi ro, x2 tài khoản là dấu hiệu của đa cấp, lừa đảo đầu tư.",
+      "p": [
+        "(loi nhuan|lai) (len den |toi |tu |dat |cam ket |on dinh )?\\d+(\\s*-\\s*\\d+)?\\s*%\\s*(\\/|mot |moi |1 )\\s*(ngay|tuan|thang)",
+        "(dau tu|san|nen tang|nhom|room|app) (tien ao|tien dien tu|coin|chung khoan quoc te|forex|ngoai hoi|crypto|bitcoin|usdt|binary|quyen chon)",
+        "(x2|x3|x5|x10|nhan doi|gap doi|gap ba|nhan ba) (tai khoan|so tien|von|tien|loi nhuan)",
+        "cam ket (loi nhuan|khong lo|hoan von|lai)",
+        "(khong|0) rui ro",
+        "lam giau (nhanh|cap toc)",
+        "(nhom|room|hoi) (keo|phim|tin hieu) (chung khoan|coin|tien ao|vang|keo)",
+        "thu nhap thu dong"
+      ]
+    },
+    {
+      "id": "LOAN", "cat": "loan", "w": 0.4,
+      "label": "Quảng cáo vay tiền dễ dàng",
+      "explain": "Vay nhanh 'chỉ cần CCCD' thường là app tín dụng đen hoặc lừa phí hồ sơ.",
+      "p": [
+        "(vay|ho tro vay|cho vay|vay von) (nhanh|online|tien mat|tin chap|khong the chap|lai suat thap|sinh vien|hoc sinh|chi can)",
+        "giai ngan (trong|nhanh|ngay|sau|chi|lien)",
+        "chi can (cccd|can cuoc|cmnd)( la)? (duoc |co the )?(vay|giai ngan)",
+        "khong can (chung minh thu nhap|the chap|tham dinh)",
+        "no xau (van )?(vay|duoc vay)"
+      ]
+    },
+    {
+      "id": "LOAN_FEE", "cat": "loan", "w": 0.5,
+      "label": "Đòi phí trước khi giải ngân",
+      "explain": "Đòi phí hồ sơ, phí bảo hiểm, phí mở khóa trước khi giải ngân là lừa đảo.",
+      "p": [
+        "(phi|dong phi|nop phi) (giai ngan|ho so vay|bao hiem khoan vay|xac minh khoan vay|mo khoa khoan vay|bao lanh)",
+        "(sai|loi) (so tai khoan|stk|thong tin)( [a-z0-9]+){0,8} (dong|nop|chuyen) (phi|tien)",
+        "(khoan vay|ho so vay) (bi )?(dong bang|treo|loi)"
+      ]
+    },
+    {
+      "id": "ORDER_PROBLEM", "cat": "shopping", "w": 0.35,
+      "label": "Báo đơn hàng gặp sự cố / hoàn tiền",
+      "explain": "Giả danh shipper, sàn thương mại điện tử báo đơn lỗi để dụ bấm link hoặc chuyển phí.",
+      "p": [
+        "(don hang|kien hang|buu pham|buu kien|goi hang) (cua (ban|quy khach|anh|chi|em) )?(dang |da |bi |gap )*(giu|tam giu|treo|loi|that lac|giao khong thanh cong|that bai|tra ve|hoan ve)",
+        "giao hang (khong thanh cong|that bai)",
+        "(cap nhat|xac nhan|bo sung) (lai )?(dia chi|thong tin) (giao hang|nhan hang)",
+        "phi (luu kho|giao lai|thong quan|hai quan|van chuyen bo sung|giu hang)",
+        "(hoan tien|boi thuong|den bu) (don hang|cho don|vi don|do don)",
+        "(da |co )dat (mot )?(don )?hang (tren|o|tai|qua)"
+      ]
+    },
+    {
+      "id": "DEPOSIT_FIRST", "cat": "shopping", "w": 0.4,
+      "label": "Bắt chuyển cọc / thanh toán trước",
+      "explain": "Người bán lạ yêu cầu chuyển cọc hoặc thanh toán 100% trước rất dễ 'ôm tiền' biến mất.",
+      "p": [
+        "(chuyen|ck|chuyen khoan|dat|dong) (tien )?coc( truoc)?( \\d+\\s*%| \\d+\\s*(k|tr|trieu))?( truoc)? (de )?(giu|dat|lay|nhan) (hang|cho|slot|suat|ve|phong|may|xe)",
+        "(chuyen khoan|ck|thanh toan) (truoc|100\\s*%) (moi|thi|roi) (giao|ship|gui)",
+        "(hang|iphone|dien thoai|laptop|xe) (xach tay|thanh ly|tich thu|hai quan) (gia re|gia soc|chi)"
+      ]
+    },
+    {
+      "id": "DEAL", "cat": "shopping", "w": 0.15,
+      "label": "Khuyến mãi sốc / số lượng có hạn",
+      "explain": "Giảm giá sốc, 'chỉ còn vài suất' tạo áp lực để bạn quyết định vội.",
+      "p": [
+        "(giam gia|sale|khuyen mai|uu dai) (len den |toi |soc |khung )?\\d+\\s*%",
+        "(chi con|chi) \\d+ (suat|slot|phan qua|ve|cho)",
+        "(sale|giam gia|khuyen mai) (soc|khung|sap san)"
+      ]
+    },
+    {
+      "id": "GAME", "cat": "game", "w": 0.45,
+      "label": "Tặng vật phẩm game miễn phí",
+      "explain": "Hứa tặng kim cương, quân huy, skin, acc VIP miễn phí để lừa đăng nhập, chiếm tài khoản game/Facebook.",
+      "p": [
+        "(nhan|tang|hack|free|mien phi|share|cho) (\\d+ )?(kim cuong|quan huy|skin|acc|nick game|robux|vang|trang phuc)( [a-z0-9]+){0,3} (mien phi|free|vip|0d|0 dong|ff|free fire|lien quan|pubg|roblox|valorant)",
+        "(robux|kim cuong|quan huy|skin|acc vip) (mien phi|free)",
+        "nap (the|game|kim cuong|quan huy) (nhan|x2|x3|gap doi|uu dai)",
+        "(hack|tool|phan mem) (kim cuong|quan huy|game|robux|map)",
+        "(dang nhap|nhap) (tai khoan|acc|nick|garena|facebook) (game )?(de |vao )?(nhan|lay)"
+      ]
+    },
+    {
+      "id": "BORROW", "cat": "account", "w": 0.4,
+      "label": "Nhờ chuyển tiền / mượn tiền gấp",
+      "explain": "Nick bạn bè bị chiếm thường nhắn mượn tiền, nhờ chuyển khoản. Hãy gọi điện xác minh trước.",
+      "p": [
+        "(cho|giup) (minh|em|tao|to|anh|chi|tui) (muon|vay|xin) (tam |it |chut |nhanh )?(tien|\\d+)",
+        "(chuyen|ck|chuyen khoan|ung) (giup|ho|tam|truoc) (minh|em|to|tao|tui|anh|chi)",
+        "(minh|em|to|tao|tui|anh|chi) (dang )?(ket|can gap) (tien|chuyen)",
+        "(mai|toi|chieu|lat|ti nua|xiu) (minh|em|to|tao|tui) (tra|gui|chuyen) (lai|tra)",
+        "(vote|binh chon) (giup|ho|cho) (minh|em|chau|con|be|to)"
+      ]
+    },
+    {
+      "id": "SOCIAL_LOCK", "cat": "account", "w": 0.45,
+      "label": "Báo trang/tài khoản MXH vi phạm sắp bị khóa",
+      "explain": "Facebook, TikTok không nhắn tin cá nhân yêu cầu 'kháng nghị qua link'. Đây là chiêu chiếm tài khoản.",
+      "p": [
+        "(trang|fanpage|page|nick|facebook|zalo|tiktok|kenh|instagram) (cua ban |cua anh |cua chi |cua em )?(da |se |sap )?(bi |se bi )(khoa|vo hieu hoa|xoa|han che|go)",
+        "vi pham (tieu chuan cong dong|ban quyen|chinh sach|dieu khoan)",
+        "khang (nghi|cao) (tai khoan|trang|quyet dinh)",
+        "xac minh danh tinh",
+        "(meta|facebook|tiktok|zalo) (support|security|business|team|ho tro|bao mat)",
+        "(dang ky|nhan|xac minh) tich xanh"
+      ]
+    },
+    {
+      "id": "SCHOLAR_FEE", "cat": "scholarship", "w": 0.45,
+      "label": "Đòi phí giữ chỗ / phí hồ sơ học bổng",
+      "explain": "Trường học, quỹ học bổng thật không yêu cầu chuyển phí giữ chỗ vào tài khoản cá nhân qua tin nhắn.",
+      "p": [
+        "(phi|le phi) (ho so|giu cho|xet tuyen|dang ky|xu ly) (hoc bong|nhap hoc|du hoc|visa)",
+        "(trung tuyen|dau|duoc chon)( [a-z0-9]+){0,5} (chuyen khoan|nop phi|dong phi)",
+        "giu cho (nhap hoc|hoc bong|chi tieu)"
+      ]
+    },
+    {
+      "id": "SCHOLAR_LURE", "cat": "scholarship", "w": 0.2,
+      "label": "Học bổng / du học hứa hẹn dễ dàng",
+      "explain": "Lời hứa 'bao đậu', 'học bổng toàn phần' dễ dàng cần được kiểm chứng kỹ.",
+      "p": [
+        "hoc bong (toan phan|100\\s*%)",
+        "(bao dau|bao visa|cam ket dau)",
+        "(du hoc|xuat khau lao dong|viec lam nuoc ngoai)( [a-z0-9]+){0,4} (khong can|mien phi|0 dong)"
+      ]
+    },
+    {
+      "id": "URGENCY", "cat": "general", "w": 0.18,
+      "label": "Hối thúc, tạo áp lực thời gian",
+      "explain": "Kẻ lừa đảo luôn hối thúc để bạn không kịp suy nghĩ, hỏi ý kiến người khác.",
+      "p": [
+        "(khan cap|ngay lap tuc|ngay bay gio|lien bay gio|cang som cang tot|nhanh len|truoc khi qua muon)",
+        "(chuyen|gui|can|ung|nop|vay|xu ly|lien he|mo) (tien )?gap",
+        "trong (vong )?\\d+\\s*(phut|gio|h|tieng)",
+        "(chi con|con|chi) \\d+\\s*(phut|gio|tieng)",
+        "(sap|se) het han",
+        "het han (trong|hom nay|ngay)",
+        "(qua han|tre han)( [a-z0-9]+){0,3} (se|bi|khong duoc)"
+      ],
+      "pa": ["gấp", "khẩn"]
+    },
+    {
+      "id": "MONEY", "cat": "general", "w": 0.12,
+      "label": "Nhắc đến chuyển tiền / tài khoản",
+      "explain": "Tin nhắn liên quan đến chuyển tiền, số tài khoản – cần kiểm tra kỹ người gửi.",
+      "p": [
+        "(chuyen khoan|chuyen tien|nap tien|nop tien|dong tien|stk|so tai khoan|so tk|vi dien tu|momo|zalopay|vnpay)"
+      ]
+    },
+    {
+      "id": "TRANSFER_REQUEST", "cat": "general", "w": 0.3,
+      "label": "Yêu cầu chuyển tiền vào tài khoản lạ",
+      "explain": "Yêu cầu chuyển tiền vào 'tài khoản này/bên dưới' hoặc tài khoản của người khác (bác sĩ, y tá, bạn...) là dấu hiệu thường gặp.",
+      "p": [
+        "(chuyen|ck|gui|nop|dong)( [a-z0-9]+){0,6} (vao|qua|toi|sang) (so )?(tai khoan|tk|stk) (nay|sau|ben duoi|duoi day|sau day|khac|cua (bac si|y ta|ban|chu|co|anh|chi|ban to chuc|can bo|ke toan))",
+        "(tai khoan|stk) (bac si|y ta|benh vien|cong an)"
+      ]
+    },
+    {
+      "id": "FEE_FIRST", "cat": "general", "w": 0.35,
+      "label": "Yêu cầu nộp phí/cọc trước",
+      "explain": "Bắt nộp một khoản phí trước 'mới được nhận/rút/mở khóa' là dấu hiệu lừa đảo điển hình.",
+      "p": [
+        "(dong|nop|chuyen|nap|thanh toan) (truoc )?(mot khoan )?(phi|le phi|tien coc|coc|tien thue|phi bao hiem|phi xac minh|phi kich hoat|phi mo khoa)( [a-z0-9]+){0,4} (truoc|de duoc|moi duoc|de nhan|thi moi|de rut|de mo khoa|de kich hoat)"
+      ]
+    },
+    {
+      "id": "SECRECY", "cat": "general", "w": 0.35,
+      "label": "Yêu cầu giữ bí mật",
+      "explain": "Bắt giữ bí mật, không cho nói với người thân là cách kẻ gian cô lập nạn nhân.",
+      "p": [
+        "(khong|dung|ko) (duoc )?(noi|ke|bao) (chuyen nay|viec nay|voi ai|cho ai|voi nguoi|cho nguoi|cho gia dinh|voi gia dinh|voi bo me|cho bo me)",
+        "ke ca (nguoi than|gia dinh|bo me|ba me|vo chong|bo|me|thay co)",
+        "giu (bi mat|kin)",
+        "bi mat (dieu tra|quoc gia|cong vu|nha nuoc)",
+        "(ra|vao|o|den) (noi|phong|cho) (kin|rieng|vang)"
+      ]
+    },
+    {
+      "id": "THREAT", "cat": "general", "w": 0.3,
+      "label": "Đe dọa, hù dọa hậu quả",
+      "explain": "Đe dọa bắt giữ, phạt tiền, khóa tài khoản, phát tán hình ảnh để ép bạn làm theo.",
+      "p": [
+        "(se bi|bi) (xu ly|truy cuu|khoi to|phat tien|phat nang|phat hanh chinh|bat giam|bat giu|cat sim|cat dich vu|cat thue bao|khoa vinh vien|thu hoi)",
+        "(phat tan|tung|dang|gui) (anh|clip|video|hinh)( [a-z0-9]+){0,2} (nhay cam|nong|rieng tu|khoa than)",
+        "chiu (moi |hoan toan )?trach nhiem (truoc phap luat|hinh su)",
+        "(neu khong|khong thuc hien|qua thoi han)( [a-z0-9]+){0,8} (se bi|se khoa|se mat|se xu ly|se huy|se cat)"
+      ]
+    },
+    {
+      "id": "PERSONAL", "cat": "general", "w": 0.25, "neg": true,
+      "label": "Xin thông tin cá nhân",
+      "explain": "Thông tin cá nhân có thể bị dùng để mạo danh bạn, vay tiền hoặc lừa người thân bạn.",
+      "p": [
+        "(cung cap|gui|chup|nhap|dien|xac nhan) (lai |day du |giup )?(thong tin|so|anh) (ca nhan|cccd|can cuoc|cmnd|tai khoan|the|ngan hang|dang nhap)",
+        "(ho ten|ngay sinh|so cccd|so tai khoan|stk)( [a-z0-9]+){0,6} (mat khau|otp|ma pin)"
+      ]
+    },
+    {
+      "id": "CLICK", "cat": "general", "w": 0.2, "neg": true,
+      "label": "Dụ bấm vào đường link",
+      "explain": "Yêu cầu bấm link là bước đầu để dẫn bạn tới trang web giả mạo, cài mã độc.",
+      "p": [
+        "(bam|nhan|click|truy cap|vao|an|cham) (vao |ngay |ngay vao )?(link|duong link|duong dan|vao day|tai day|website|trang web)",
+        "(link|duong dan|duong link) (ben duoi|sau day|duoi day|o duoi|kem theo)"
+      ]
+    },
+    {
+      "id": "CONTACT_APP", "cat": "general", "w": 0.22,
+      "label": "Kéo sang Telegram/Zalo/nhóm kín",
+      "explain": "Kẻ gian thường kéo nạn nhân sang Telegram, nhóm kín để dễ thao túng và khó truy vết.",
+      "p": [
+        "(ket ban|lien he|nhan tin|add|inbox|ib|chat) (qua |voi |ngay |vao )?(zalo|telegram|tele|messenger|whatsapp|line|signal)",
+        "telegram",
+        "(nhom|group) (zalo|tele|telegram|kin) (kin|vip|rieng)"
+      ]
+    },
+    {
+      "id": "FREE_MONEY", "cat": "general", "w": 0.2,
+      "label": "Hứa tiền/quà miễn phí",
+      "explain": "Không có gì miễn phí mà phải cung cấp thông tin hoặc bấm link lạ.",
+      "p": [
+        "(mien phi|free|0 dong|khong mat phi|khong mat tien)( [a-z0-9]+){0,3} (nhan|tang|qua|tien|thuong)",
+        "(li xi|lixi) (ngay |lien |mien phi )?\\d+"
+      ]
+    }
+  ],
+  "safe_signals": [
+    {
+      "id": "SAFE_OTP_WARN", "w": 0.55,
+      "label": "Có lời nhắc KHÔNG chia sẻ OTP/mật khẩu",
+      "explain": "Tin nhắn chính thống của ngân hàng thường nhắc khách hàng không chia sẻ mã OTP.",
+      "p": [
+        "(tuyet doi )?(khong|ko|dung) (duoc )?(cung cap|chia se|tiet lo|gui|doc|dua) (ma otp|ma nay|ma xac thuc|ma xac nhan|ma|otp|mat khau|thong tin)( [a-z0-9]+){0,3} (cho|voi) (bat ky ai|ai|nguoi khac|bat ki ai)",
+        "(ngan hang|chung toi|nhan vien|tong dai) (khong bao gio|se khong|khong) (yeu cau|goi dien|nhan tin|hoi)( [a-z0-9]+){0,4} (otp|mat khau|ma|thong tin)"
+      ]
+    },
+    {
+      "id": "SAFE_CHANNEL", "w": 0.3,
+      "label": "Hướng dẫn dùng kênh chính thức",
+      "explain": "Tin nhắn hướng dẫn chỉ thao tác trên ứng dụng/kênh chính thức, không gửi link.",
+      "p": [
+        "(chi|duy nhat) (thuc hien|cap nhat|giao dich|dang nhap|tai) (tren|qua|tai|o) (ung dung|app|website|quay|kenh)( [a-z0-9]+){0,2} chinh thuc",
+        "(khong|ko) (gui|cung cap|qua|bam|nhan|truy cap|kem) (link|duong link|duong dan|duong lien ket)",
+        "(tai|tren) (ch play|app store|cua hang ung dung)",
+        "(den|tai|ra|toi) (cua hang|quay|diem|chi nhanh|van phong|buu cuc)( giao dich)?( [a-z0-9]+){0,2} (chinh thuc|gan nhat)",
+        "trong (phan |muc )?(cai dat|ung dung)"
+      ]
+    },
+    {
+      "id": "SAFE_WARNING", "w": 0.35,
+      "label": "Đây là tin cảnh báo lừa đảo",
+      "explain": "Nội dung đang cảnh báo/nhắc nhở người đọc đề phòng lừa đảo.",
+      "p": [
+        "(canh bao|canh giac|de phong|phong chong|phong ngua|than trong|can trong|luu y|tinh tao|nhan dien|khuyen cao)( [a-z0-9]+){0,5} (lua dao|thu doan|gia mao|gia danh|mao danh|chiem doat)",
+        "(khong|dung|ko) (bam|nhan|click|truy cap|mo) (vao )?(link|duong link|duong dan) (la|khong ro)"
+      ]
+    },
+    {
+      "id": "SAFE_BALANCE", "w": 0.25,
+      "label": "Thông báo biến động số dư",
+      "explain": "Dạng tin báo biến động số dư thông thường của ngân hàng (không yêu cầu hành động).",
+      "p": [
+        "so du (kha dung|tai khoan|tk|hien tai|cuoi|moi)",
+        "bien dong so du",
+        "(giao dich|gd|thanh toan) (thanh cong|da duoc thuc hien)"
+      ]
+    },
+    {
+      "id": "SAFE_HOTLINE", "w": 0.15,
+      "label": "Có tổng đài chính thức",
+      "explain": "Tin nhắn hướng dẫn liên hệ tổng đài chăm sóc khách hàng.",
+      "p": [
+        "(tong dai|hotline|lien he)( [a-z0-9]+){0,3} (1800|1900)"
+      ]
+    }
+  ],
+  "url": {
+    "weights": {
+      "ip": 0.55, "punycode": 0.5, "brand_impersonation": 0.6, "suspicious_tld": 0.4,
+      "shortener": 0.35, "bad_keyword": 0.35, "many_hyphens": 0.15, "digits_in_name": 0.1,
+      "long_name": 0.1, "deep_subdomain": 0.15, "no_https": 0.1, "official_safe": 0.3
+    },
+    "tlds": ["com","net","org","vn","xyz","top","info","online","site","club","vip","icu","cc","tk","ml","ga","cf","gq","shop","store","live","link","click","io","me","co","biz","app","asia","pro","fun","win","bid","life","today","cloud","ly","gl","gd","to","tv","us","uk","cn","ru","ws","buzz","rest","cyou","monster","sbs","cfd","lol","quest","bond","ink","work","space","website","tech","group","edu","gov","int","mobi","name","one","xin","vin","pw","su"],
+    "suspicious_tlds": ["xyz","top","club","online","site","vip","icu","cc","tk","ml","ga","cf","gq","live","link","click","fun","win","bid","buzz","rest","cyou","monster","sbs","cfd","lol","quest","bond","ink","work","space","website","xin","vin","pw","su","ws"],
+    "shorteners": ["bit.ly","tinyurl.com","cutt.ly","shorturl.at","t.ly","rb.gy","is.gd","goo.gl","ow.ly","s.id","tiny.cc","rebrand.ly","shorten.asia","bom.so","link4m.com","short.gy","v.gd"],
+    "official_domains": ["gov.vn","edu.vn","chinhphu.vn","vietcombank.com.vn","techcombank.com","techcombank.com.vn","mbbank.com.vn","bidv.com.vn","vietinbank.vn","agribank.com.vn","tpb.vn","vpbank.com.vn","acb.com.vn","sacombank.com.vn","momo.vn","zalopay.vn","vnpay.vn","shopee.vn","lazada.vn","tiki.vn","tiktok.com","facebook.com","fb.com","messenger.com","zalo.me","zalo.vn","google.com","youtube.com","youtu.be","ghn.vn","ghtk.vn","vnpost.vn","viettelpost.com.vn","garena.vn","apple.com","microsoft.com","wikipedia.org","chongluadao.vn","evn.com.vn","viettel.vn","vinaphone.com.vn","mobifone.vn"],
+    "brand_keywords": ["vietcombank","vcb","techcombank","mbbank","bidv","vietinbank","agribank","tpbank","vpbank","sacombank","momo","zalopay","vnpay","shopee","lazada","tiki","facebook","fb","zalo","garena","tiktok","apple","icloud","google","bocongan","congan","vneid","dichvucong","evn","viettel","vinaphone","mobifone","ghn","ghtk","vnpost","viettelpost","netflix","paypal","binance","chinhphu"],
+    "keyword_category": {
+      "bank": ["vietcombank","vcb","techcombank","mbbank","bidv","vietinbank","agribank","tpbank","vpbank","sacombank","momo","zalopay","vnpay","paypal"],
+      "shopping": ["shopee","lazada","tiki","ghn","ghtk","vnpost","viettelpost","hoantien"],
+      "account": ["facebook","fb","zalo","tiktok","checkpoint","appeal","khangnghi","tichxanh"],
+      "game": ["garena","kimcuong","napthe","giftcode"],
+      "authority": ["bocongan","congan","vneid","dichvucong","chinhphu"],
+      "prize": ["nhanqua","quatang","trungthuong","khuyenmai","sukien","trian","nhanthuong","quayso","vongquay","lixi"],
+      "loan": ["vaytien","vayonline"],
+      "invest": ["binance"]
+    },
+    "bad_keywords": ["nhanqua","quatang","trungthuong","khuyenmai","sukien","trian","uudai","hoantien","xacminh","xacthuc","dangnhap","login","verify","secure","update","capnhat","free","mienphi","kimcuong","napthe","giftcode","reward","bonus","vaytien","vayonline","lixi","hotro","support","account","security","recovery","checkpoint","appeal","khangnghi","tichxanh","nhanthuong","quayso","vongquay"]
+  }
+}

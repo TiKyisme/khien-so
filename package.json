@@ -1,0 +1,19 @@
+{
+  "name": "khien-so",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Khiên Số – ứng dụng phát hiện tin nhắn, đường link và cuộc gọi lừa đảo (bản Android đóng gói bằng Capacitor)",
+  "scripts": {
+    "sync": "cap sync android",
+    "test:parity": "node tests/parity_check.cjs"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^7.0.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

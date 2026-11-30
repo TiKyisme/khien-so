@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Khiên Số – Phát hiện lừa đảo</title>
+  <meta name="description" content="Ứng dụng giúp học sinh kiểm tra tin nhắn, đường link, ảnh chụp màn hình và cuộc gọi có dấu hiệu lừa đảo hay không.">
+  <meta name="theme-color" content="#0F766E" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B1413" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Khiên Số">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Bộ biểu tượng (icon) dùng chung -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-shield-x" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m14.5 9.5-5 5"/><path d="m9.5 9.5 5 5"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9V3z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  </svg>
+
+  <header class="appbar">
+    <div class="brand">
+      <svg class="brand-logo" aria-hidden="true"><use href="#i-shield"/></svg>
+      <div>
+        <div class="brand-name" id="appName">Khiên Số</div>
+        <div class="brand-tag" id="appTag">Trợ lý phát hiện lừa đảo cho học sinh</div>
+      </div>
+    </div>
+    <span class="net-badge" id="netBadge" title="Bộ phân tích chạy ngay trên máy, không cần Internet">Chạy offline</span>
+  </header>
+
+  <main id="main">
+    <!-- ======================= KIỂM TRA ======================= -->
+    <section class="view active" id="view-check" aria-label="Kiểm tra">
+      <h1 class="hero-title">Tin này có phải <span class="hl">lừa đảo</span>?</h1>
+      <p class="hero-sub">Dán tin nhắn, đường link, chụp màn hình hoặc bật nghe cuộc gọi – app sẽ chỉ ra dấu hiệu đáng ngờ.</p>
+
+      <div class="modes" role="tablist" aria-label="Chọn loại nội dung">
+        <button class="mode active" role="tab" aria-selected="true" data-mode="text"><svg><use href="#i-msg"/></svg><span>Tin nhắn</span></button>
+        <button class="mode" role="tab" aria-selected="false" data-mode="link"><svg><use href="#i-link"/></svg><span>Đường link</span></button>
+        <button class="mode" role="tab" aria-selected="false" data-mode="image"><svg><use href="#i-image"/></svg><span>Ảnh chụp</span></button>
+        <button class="mode" role="tab" aria-selected="false" data-mode="call"><svg><use href="#i-phone"/></svg><span>Cuộc gọi</span></button>
+      </div>
+
+      <!-- Tin nhắn -->
+      <div class="panel card" data-panel="text">
+        <label for="txtInput" class="sr-only">Nội dung tin nhắn</label>
+        <textarea id="txtInput" rows="6" placeholder="Dán hoặc nhập nội dung tin nhắn SMS, Zalo, Messenger, bài đăng... vào đây"></textarea>
+        <div class="row">
+          <button class="btn ghost" id="btnPaste"><svg><use href="#i-paste"/></svg>Dán</button>
+          <button class="btn ghost" id="btnClear"><svg><use href="#i-x"/></svg>Xóa</button>
+          <span class="spacer"></span>
+          <button class="btn primary" id="btnCheckText"><svg><use href="#i-shield"/></svg>Kiểm tra</button>
+        </div>
+        <div class="samples">
+          <span class="samples-label">Thử nhanh:</span>
+          <div class="chips" id="sampleChips"></div>
+        </div>
+      </div>
+
+      <!-- Đường link -->
+      <div class="panel card hidden" data-panel="link">
+        <label for="linkInput" class="field-label">Đường link cần kiểm tra</label>
+        <input id="linkInput" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="vd: vietcombank-xacminh.com/dang-nhap">
+        <div class="row">
+          <span class="hint">Không cần mở link – app chỉ đọc tên miền.</span>
+          <span class="spacer"></span>
+          <button class="btn primary" id="btnCheckLink"><svg><use href="#i-shield"/></svg>Kiểm tra link</button>
+        </div>
+        <div class="samples">
+          <span class="samples-label">Thử nhanh:</span>
+          <div class="chips" id="linkChips"></div>
+        </div>
+      </div>
+
+      <!-- Ảnh chụp -->
+      <div class="panel card hidden" data-panel="image">
+        <label class="drop" id="dropZone">
+          <input type="file" id="imgInput" accept="image/*" hidden>
+          <svg><use href="#i-camera"/></svg>
+          <strong>Chọn ảnh chụp màn hình</strong>
+          <span>Ảnh tin nhắn Zalo, Messenger, SMS... App sẽ đọc chữ trong ảnh (OCR tiếng Việt)</span>
+        </label>
+        <div class="ocr hidden" id="ocrBox">
+          <img id="imgPreview" alt="Ảnh đã chọn">
+          <div class="progress" id="ocrProgress"><div class="progress-bar" id="ocrBar"></div></div>
+          <p class="hint" id="ocrStatus">Đang chuẩn bị...</p>
+          <label for="ocrText" class="field-label">Chữ đọc được (có thể sửa lại cho đúng):</label>
+          <textarea id="ocrText" rows="5"></textarea>
+          <div class="row">
+            <button class="btn ghost" id="btnOcrAgain"><svg><use href="#i-image"/></svg>Chọn ảnh khác</button>
+            <span class="spacer"></span>
+            <button class="btn primary" id="btnCheckOcr"><svg><use href="#i-shield"/></svg>Phân tích</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuộc gọi -->
+      <div class="panel card hidden" data-panel="call">
+        <p class="hint call-hint">Bật loa ngoài khi nghe máy rồi bấm <b>Bắt đầu nghe</b>: app chuyển giọng nói thành chữ (STT) và cảnh báo ngay khi phát hiện kịch bản lừa đảo.</p>
+        <div class="call-ctrl">
+          <button class="mic-btn" id="btnMic" aria-label="Bắt đầu nghe"><svg><use href="#i-mic"/></svg></button>
+          <div class="call-meta">
+            <div class="call-status" id="callStatus">Sẵn sàng</div>
+            <div class="meter" aria-hidden="true"><div class="meter-fill" id="callMeter"></div></div>
+            <div class="call-level" id="callLevel">Điểm rủi ro: 0/100</div>
+          </div>
+        </div>
+        <div class="call-alert hidden" id="callAlert" role="alert">
+          <svg><use href="#i-alert"/></svg>
+          <div><b>Dấu hiệu lừa đảo!</b> <span id="callAlertText">Hãy cúp máy, không chuyển tiền, gọi lại người thân để xác minh.</span></div>
+        </div>
+        <div class="transcript" id="transcript" aria-live="polite"><span class="placeholder">Lời thoại sẽ hiện ở đây...</span></div>
+        <div class="row wrap">
+          <button class="btn ghost" id="btnSimulate"><svg><use href="#i-play"/></svg>Mô phỏng cuộc gọi</button>
+          <select id="simScript" class="select" aria-label="Chọn kịch bản mô phỏng"></select>
+          <label class="btn ghost hidden" id="btnAudioWrap"><svg><use href="#i-upload"/></svg>Tải file ghi âm<input type="file" id="audioInput" accept="audio/*" hidden></label>
+          <span class="spacer"></span>
+          <button class="btn primary" id="btnCheckCall"><svg><use href="#i-shield"/></svg>Phân tích chi tiết</button>
+        </div>
+      </div>
+
+      <!-- KẾT QUẢ -->
+      <div id="result" class="result hidden" tabindex="-1"></div>
+    </section>
+
+    <!-- ======================= LỊCH SỬ ======================= -->
+    <section class="view" id="view-history" aria-label="Lịch sử">
+      <div class="section-head">
+        <h2>Lịch sử kiểm tra</h2>
+        <button class="btn ghost small" id="btnClearHistory"><svg><use href="#i-trash"/></svg>Xóa hết</button>
+      </div>
+      <p class="hint">Chỉ lưu trên điện thoại của bạn; số điện thoại, số tài khoản đã được che.</p>
+      <div id="historyList" class="history"></div>
+    </section>
+
+    <!-- ======================= HỌC ======================= -->
+    <section class="view" id="view-learn" aria-label="Học cách phòng tránh">
+      <div class="card quiz" id="quiz"></div>
+      <h2>Các kiểu lừa đảo thường gặp</h2>
+      <div id="catList" class="cats"></div>
+      <div class="card report">
+        <h3>Khi gặp lừa đảo</h3>
+        <ul>
+          <li>Không chuyển tiền, không bấm link, không đọc mã OTP.</li>
+          <li>Báo ngay cho bố mẹ, thầy cô.</li>
+          <li>Báo cáo trang lừa đảo: <b>canhbao.khonggianmang.gov.vn</b></li>
+          <li>Bị đe dọa, tống tiền: gọi <b>113</b> hoặc đến công an phường gần nhất.</li>
+          <li>Phản ánh tin nhắn rác: <b>5656</b> · cuộc gọi rác: <b>156</b></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ======================= GIỚI THIỆU ======================= -->
+    <section class="view" id="view-about" aria-label="Giới thiệu">
+      <div class="card">
+        <h2>Về ứng dụng</h2>
+        <p id="projectTitle" class="project-title"></p>
+        <div id="authors" class="authors hidden"></div>
+        <h3>App hoạt động thế nào?</h3>
+        <ol class="steps">
+          <li><b>Chuẩn hóa</b> nội dung: chữ thường, bỏ dấu để nhận ra cả tin không dấu.</li>
+          <li><b>So khớp mẫu câu</b> lừa đảo (<span id="ruleCount">…</span> luật), có xử lý câu phủ định.</li>
+          <li><b>Kiểm tra đường link</b>: tên miền lạ, giả mạo ngân hàng, link rút gọn, địa chỉ IP.</li>
+          <li><b>Học máy Naive Bayes</b> học từ <span id="modelInfo">…</span> mẫu tin đã gán nhãn.</li>
+          <li><b>Kết hợp</b> thành điểm rủi ro 0–100: <span class="pill safe">An toàn</span> <span class="pill warn">Đáng ngờ</span> <span class="pill danger">Nguy cơ cao</span></li>
+        </ol>
+        <h3>Quyền riêng tư</h3>
+        <p>Mọi phân tích chạy <b>ngay trên điện thoại</b>, tin nhắn không bị gửi đi đâu. Chỉ khi bạn bấm “AI phân tích sâu”, nội dung (đã che số điện thoại, số tài khoản) mới được gửi tới máy chủ.</p>
+      </div>
+      <div class="card">
+        <h3>Cài đặt</h3>
+        <label class="switch-row"><span>Lưu lịch sử kiểm tra</span><input type="checkbox" id="optHistory" checked></label>
+        <label class="switch-row"><span>Rung + âm báo khi phát hiện lừa đảo trong cuộc gọi</span><input type="checkbox" id="optVibrate" checked></label>
+        <label for="optApi" class="field-label">Máy chủ AI (không bắt buộc)</label>
+        <input id="optApi" type="url" placeholder="Để trống = tự dùng máy chủ đang mở app">
+        <p class="hint" id="serverStatus">Đang kiểm tra máy chủ...</p>
+        <button class="btn ghost small" id="btnInstall" hidden><svg><use href="#i-upload"/></svg>Cài app vào màn hình chính</button>
+      </div>
+      <p class="version" id="versionInfo"></p>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Điều hướng">
+    <button class="tab active" data-view="check"><svg><use href="#i-shield"/></svg><span>Kiểm tra</span></button>
+    <button class="tab" data-view="history"><svg><use href="#i-clock"/></svg><span>Lịch sử</span></button>
+    <button class="tab" data-view="learn"><svg><use href="#i-book"/></svg><span>Học</span></button>
+    <button class="tab" data-view="about"><svg><use href="#i-info"/></svg><span>Giới thiệu</span></button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/samples.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

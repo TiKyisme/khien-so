@@ -1,0 +1,77 @@
+name: Đóng gói APK Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Cài thư viện & chép bản web vào project Android
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Giải mã khoá ký (nếu có)
+        env:
+          KS_B64: ${{ secrets.KS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KS_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          KS_KEYSTORE_PASSWORD: ${{ secrets.KS_KEYSTORE_PASSWORD }}
+          KS_KEY_ALIAS: ${{ secrets.KS_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.KS_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          ls -la app/build/outputs/apk/release/
+
+      - name: Đặt tên file
+        run: |
+          f=android/app/build/outputs/apk/release/app-release.apk
+          [ -f "$f" ] || { echo "Không có APK đã ký – kiểm tra secrets KS_*"; exit 1; }
+          cp "$f" KhienSo.apk
+          sha256sum KhienSo.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: KhienSo-apk
+          path: KhienSo.apk
+
+      - name: Đăng lên mục Releases (link tải cố định)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-moi-nhat >/dev/null 2>&1 || \
+            gh release create apk-moi-nhat --title "Khiên Số – bản Android mới nhất" \
+              --notes "Tải file KhienSo.apk về điện thoại Android rồi mở để cài (cho phép 'Cài ứng dụng không rõ nguồn gốc' nếu máy hỏi)."
+          gh release upload apk-moi-nhat KhienSo.apk --clobber

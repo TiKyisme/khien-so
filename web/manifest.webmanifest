@@ -1,0 +1,23 @@
+{
+  "name": "Khiên Số – Phát hiện lừa đảo",
+  "short_name": "Khiên Số",
+  "description": "Kiểm tra tin nhắn, đường link, ảnh chụp màn hình và cuộc gọi có dấu hiệu lừa đảo hay không.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F6F5",
+  "theme_color": "#0F766E",
+  "categories": ["education", "security", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
+}

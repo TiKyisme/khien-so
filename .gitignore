@@ -1,0 +1,16 @@
+# Kho công khai CHỈ chứa phần app (web + Android). Dữ liệu, script nghiên cứu, tài liệu nội bộ giữ trên máy.
+/*
+!/.gitignore
+!/.github/
+!/web/
+!/android/
+!/package.json
+!/package-lock.json
+!/capacitor.config.json
+
+node_modules/
+__pycache__/
+*.pyc
+.env
+*.jks
+*.keystore
