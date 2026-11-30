@@ -5,7 +5,7 @@ Dán tin nhắn, đường link, chụp màn hình hoặc cho app nghe lời tho
 (An toàn / Đáng ngờ / Nguy cơ cao), tô sáng các cụm từ đáng ngờ, giải thích lý do và gợi ý cách xử lý.
 
 - **Dùng ngay trên trình duyệt:** https://tikyisme.github.io/khien-so/
-- **Cài trên Android:** tải [KhienSo.apk](https://github.com/TiKyisme/khien-so/releases/download/apk-moi-nhat/KhienSo.apk)
+- **Cài trên Android:** tải [KhienSo.apk](https://github.com/TiKyisme/khien-so/releases/download/v1.1.0/KhienSo.apk)
   rồi mở file để cài (máy có thể hỏi cho phép “Cài ứng dụng không rõ nguồn gốc”).
 
 ## Cách hoạt động (tóm tắt)

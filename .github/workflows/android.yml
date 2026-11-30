@@ -1,9 +1,8 @@
 name: Đóng gói APK Android
 
+# Chạy thủ công (tab Actions › Run workflow) sau khi đã thêm 4 secrets KS_* chứa khoá ký.
+# APK hiện được build ngay trên máy (dist/KhienSo.apk), nên workflow này chỉ là phương án dự phòng.
 on:
-  push:
-    branches: [main]
-    paths: ['web/**', 'android/**', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
