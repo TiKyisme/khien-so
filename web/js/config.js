@@ -9,5 +9,5 @@ window.APP_CONFIG = {
   // Địa chỉ máy chủ Python (app.py) cho tính năng AI phân tích sâu & chuyển file ghi âm thành chữ.
   // Để trống = dùng chính máy chủ đang mở app. Nếu app được mở từ GitHub Pages thì điền địa chỉ máy chủ, vd: 'https://ten-app.onrender.com'
   apiBase: '',
-  version: '1.1.0'
+  version: '1.1.1'
 };

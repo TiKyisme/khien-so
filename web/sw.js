@@ -1,5 +1,5 @@
 /* Service worker: lưu sẵn app để mở được cả khi không có Internet (PWA) */
-var CACHE = 'khienso-v1.1.0';
+var CACHE = 'khienso-v1.1.1';
 var CORE = [
   './', 'index.html', 'css/style.css', 'js/config.js', 'js/engine.js', 'js/samples.js', 'js/app.js',
   'data/rules.json', 'data/model.json', 'manifest.webmanifest',

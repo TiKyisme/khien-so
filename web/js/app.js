@@ -260,11 +260,18 @@
   function aiAnalyze() {
     var L = state.last; if (!L) return;
     var box = $('#aiBox'), btn = $('#btnAI');
+    // Hỏi đồng ý trước khi gửi nội dung ra khỏi điện thoại (chỉ hỏi lại nếu người dùng chưa đồng ý)
+    if (!store.get('ks_ai_consent', false)) {
+      var ok = window.confirm('AI phân tích sâu sẽ GỬI nội dung này (đã che số điện thoại, số tài khoản, email) tới máy chủ AI bên ngoài.\n' +
+        'Phần phân tích chính của app vẫn chạy trên máy, không cần bước này.\n\nBạn có đồng ý gửi không?');
+      if (!ok) { toast('Đã hủy – nội dung không được gửi đi'); return; }
+      store.set('ks_ai_consent', true);
+    }
     btn.disabled = true;
     box.innerHTML = '<div class="card ai-box"><div class="ai-head">' + icon('i-spark') + '<b>AI đang phân tích...</b></div><p class="hint">Nội dung đã được che số điện thoại, số tài khoản trước khi gửi.</p></div>';
     fetch(apiBase() + '/api/ai-analyze', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: Engine.maskPII(L.text), rule_result: { score: L.res.score, level: L.res.level, reasons: L.res.reasons.map(function (r) { return r.label; }) } })
+      body: JSON.stringify({ text: Engine.maskPII(L.text), consent: true, rule_result: { score: L.res.score, level: L.res.level, reasons: L.res.reasons.map(function (r) { return r.label; }) } })
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.detail || r.status); return j; }); })
       .then(function (j) {
         var lvMap = { scam: 'danger', suspicious: 'suspicious', safe: 'safe' };
@@ -274,6 +281,7 @@
           (j.scenario ? '<p><b>Kịch bản:</b> ' + esc(j.scenario) + '</p>' : '') +
           (j.reasons && j.reasons.length ? '<ul class="advice">' + j.reasons.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
           (j.advice ? '<p style="margin-top:8px"><b>Lời khuyên:</b> ' + esc(j.advice) + '</p>' : '') +
+          (j.note ? '<p class="hint" style="margin-top:8px"><b>' + esc(j.note) + '</b></p>' : '') +
           '<p class="hint">Mô hình: ' + esc(j.model || '') + '. AI có thể sai – kết quả chỉ để tham khảo.</p></div>';
       })
       .catch(function (e) {
@@ -401,8 +409,12 @@
         $('#ocrBar').style.width = '100%';
         if (text) analyze(text, 'image');
       })
-      .catch(function (e) { $('#ocrStatus').textContent = 'Lỗi: ' + e.message; })
-      .then(function () { ocrBusy = false; if (worker) worker.terminate(); });
+      .catch(function (e) {
+        var msg = (e && e.message) || (typeof e === 'string' ? e : '');
+        $('#ocrStatus').textContent = 'Không đọc được ảnh này' + (msg ? ' (' + msg + ')' : '') +
+          ' – hãy chọn ảnh chụp màn hình khác (PNG/JPG), hoặc gõ/dán nội dung vào mục Tin nhắn.';
+      })
+      .then(function () { ocrBusy = false; if (worker) { try { worker.terminate(); } catch (e2) { /* đã dừng */ } } });
   }
 
   // ------------------------------------------------------------------ chế độ Cuộc gọi (STT)
@@ -587,6 +599,7 @@
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         toast('Chưa được cấp quyền micro (cần mở app qua https)', 4000);
         stopListening();
+        $('#callStatus').textContent = 'Chưa có quyền micro – cấp quyền rồi thử lại, hoặc dùng "Mô phỏng cuộc gọi"';
       } else if (e.error === 'network') {
         toast('Nhận dạng giọng nói cần Internet', 3000);
       }

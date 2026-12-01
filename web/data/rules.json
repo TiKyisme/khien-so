@@ -1,7 +1,8 @@
 {
   "_ghi_chu": "BỘ LUẬT NHẬN DIỆN LỪA ĐẢO. Mẫu câu viết bằng chữ thường, KHÔNG dấu (vd: 'trung thuong'). Dấu cách = 1 hoặc nhiều khoảng trắng/dấu chấm/gạch. Trường 'pa' = mẫu viết CÓ dấu (khớp với văn bản gốc). w = trọng số 0..1 (càng cao càng nguy hiểm). neg = true nghĩa là bỏ qua nếu phía trước có từ phủ định (không, đừng...). Sửa xong chạy: python scripts/evaluate.py để xem độ chính xác thay đổi thế nào.",
-  "version": "1.1.0",
-  "updated": "2026-11-30",
+  "version": "1.1.1",
+  "updated": "2026-12-01",
+  "_ghi_chu_v1_1_1": "v1.1.1 (01/12/2026, sau kiểm toán): KHÔNG đổi luật, trọng số, công thức hay ngưỡng. Chỉ (1) chuẩn hóa ký tự né lọc (chữ toàn độ rộng, chữ Kirin/Hy Lạp giả dạng Latin) trong bộ máy và (2) thêm user_content_hosts: link trang do người dùng tạo trên tên miền Google không được coi là chính thống. Kết quả trên toàn bộ dữ liệu thực nghiệm trùng khớp 100% với v1.1.0.",
   "thresholds": {
     "suspicious": 35,
     "danger": 60
@@ -201,7 +202,7 @@
   "common_advice": [
     "Không bấm link lạ, không cung cấp OTP/mật khẩu/ảnh CCCD",
     "Hỏi ý kiến bố mẹ, thầy cô trước khi chuyển tiền hoặc làm theo yêu cầu",
-    "Báo cáo lừa đảo tại canhbao.khonggianmang.gov.vn; bị đe dọa hãy gọi 113"
+    "Phản ánh cuộc gọi, tin nhắn lừa đảo qua đầu số 156 (miễn phí); đã mất tiền hoặc bị đe dọa: báo Công an, gọi 113"
   ],
   "rules": [
     {
@@ -994,6 +995,7 @@
       "short.gy",
       "v.gd"
     ],
+    "user_content_hosts": ["sites.google.com", "docs.google.com", "drive.google.com", "script.google.com", "groups.google.com", "forms.gle", "storage.googleapis.com"],
     "official_domains": [
       "gov.vn",
       "edu.vn",

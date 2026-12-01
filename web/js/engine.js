@@ -6,8 +6,9 @@
  *   2. So khớp mẫu câu lừa đảo trong rules.json (có xử lý phủ định "không/đừng")
  *   3. Kiểm tra đường link (tên miền lạ, giả mạo ngân hàng, link rút gọn...)
  *   4. Học máy Naive Bayes (model.json do scripts/train.py tạo ra)
- *   5. Kết hợp: điểm = 60% luật + 40% học máy -> An toàn / Đáng ngờ / Nguy cơ cao
- * Kiểm tra 2 bản cho kết quả giống nhau: node tests/parity_test.mjs
+ *   5. Kết hợp (v1.1): tin ≥ 4 từ: R = max(0,7·D + 0,3·p ; 0,5·p) × S ; tin ngắn hơn: R = D × S
+ *      Điểm = 100·R -> An toàn (< 35) / Đáng ngờ (35–59) / Nguy cơ cao (≥ 60)
+ * Kiểm tra 2 bản cho kết quả giống nhau: python tests/test_parity.py
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -25,6 +26,23 @@
   var INVISIBLE = '​‌‍﻿ ';
 
   // ---------------------------------------------------------------- 1. chuẩn hóa
+  // v1.1.1: chữ Kirin / Hy Lạp giả dạng chữ Latin ("ОТР" viết bằng chữ Nga) – giống hệt bảng trong engine.py
+  var HOMO_FROM = 'АВЕКМНОРСТХаеорсухіјѕԁԛԝΑΒΕΖΗΙΚΜΝΟΡΤΥΧοιν';
+  var HOMO_TO = 'ABEKMHOPCTXaeopcyxijsdqwABEZHIKMNOPTYXoiv';
+  var HOMO = {};
+  for (var hi = 0; hi < HOMO_FROM.length; hi++) HOMO[HOMO_FROM[hi]] = HOMO_TO[hi];
+
+  /** Đưa ký tự né lọc về chữ Latin: bảng giả dạng + NFKC (ｏ -> o, ０ -> 0) nếu ra đúng 1 ký tự. */
+  function foldChar(c) {
+    if (HOMO[c]) c = HOMO[c];
+    var o = c.charCodeAt(0);
+    if (o > 127 && !(o >= 0xC0 && o <= 0x1EFF) && !(o >= 0xD800 && o <= 0xDFFF)) {
+      var k = c.normalize('NFKC');
+      if (k.length === 1) c = k;
+    }
+    return c;
+  }
+
   function baseChar(c) {
     if (c === 'đ') return 'd';
     var d = c.normalize('NFD');
@@ -37,8 +55,9 @@
     var lower = '', norm = '';
     for (var i = 0; i < original.length; i++) {
       var c = original[i];
-      var lc = c.toLowerCase();
-      if (lc.length !== 1) lc = c;
+      var f = foldChar(c);
+      var lc = f.toLowerCase();
+      if (lc.length !== 1) lc = f;
       if (INVISIBLE.indexOf(lc) >= 0) lc = ' ';
       lower += lc;
       norm += baseChar(lc);
@@ -102,6 +121,8 @@
     this._susTlds = toSet(u.suspicious_tlds);
     this._shorteners = toSet(u.shorteners);
     this._official = u.official_domains;
+    // v1.1.1: trang do người dùng tạo trên tên miền lớn (sites.google.com...) -> không coi là chính thống
+    this._userContent = u.user_content_hosts || [];
     this._brands = u.brand_keywords;
     this._badKw = u.bad_keywords;
     this._uw = u.weights;
@@ -160,7 +181,9 @@
 
   // ---------------------------------------------------------------- 3. đường link
   ScamDetector.prototype._isOfficial = function (host) {
-    return this._official.some(function (d) { return host === d || host.endsWith('.' + d); });
+    var m = function (d) { return host === d || host.endsWith('.' + d); };
+    if (this._userContent.some(m)) return false;
+    return this._official.some(m);
   };
 
   ScamDetector.prototype.analyzeUrl = function (url) {
